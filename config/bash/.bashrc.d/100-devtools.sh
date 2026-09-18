@@ -20,8 +20,11 @@ if [ -z $BASH_INIT_DEVTOOLS ]; then
             done
         done
     done
-    
-    # Switch Repository
+
+    export BASH_INIT_DEVTOOLS=1
+fi
+
+# Switch Repository
     function sr() {
         local repos=$(find $src -mindepth 1 -maxdepth 3 -type d | sed -E "s|^$src/|\$src/|")
         local dw=$(find $devworkbench -mindepth 1 -maxdepth 1 -type d | sed -E "s|^$devworkbench/|\$devworkbench/|")
@@ -35,10 +38,3 @@ if [ -z $BASH_INIT_DEVTOOLS ]; then
         fi
     }
     export -f sr
-
-    # Rust
-    . "$HOME/.cargo/env"
-
-    export PATH
-    export BASH_INIT_DEVTOOLS=1
-fi
