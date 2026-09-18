@@ -14,4 +14,5 @@ dgemoli,https://api.build12.ci.devcluster.openshift.com:6443,build12,ci
 dgemoli,https://api.build13.gcp.ci.openshift.org:6443,build13,ci
 dgemoli,https://api.master.ci.devcluster.openshift.com:6443,core-ci,ci
 dgemoli,https://api.hosted-mgmt.ci.devcluster.openshift.com:6443,hosted-mgmt,ci
+dgemoli,https://api.hosted-mgmt2.ci.devcluster.openshift.com:6443,hosted-mgmt2,ci
 dgemoli,https://api.build02.vmc.ci.openshift.org:6443,vsphere02,ci
