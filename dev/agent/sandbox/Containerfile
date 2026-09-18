@@ -10,7 +10,7 @@ repo_gpgcheck=0
 gpgkey=https://packages.cloud.google.com/yum/doc/rpm-package-key-v10.gpg
 EOM
 
-RUN dnf install -y libxcrypt-compat.x86_64 && \
+RUN dnf install -y libxcrypt-compat.x86_64 golang git && \
     CLOUDSDK_SKIP_PY_COMPILATION=1 dnf install -y google-cloud-cli && \
     curl -fsSL https://claude.ai/install.sh | bash
 

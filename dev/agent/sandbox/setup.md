@@ -54,3 +54,9 @@ podman run --rm -it \
   -v "$HOME/dev/src/github.com/:/src/github.com/" \
   localhost/claude-box:latest
 ```
+
+## Claude
+Run unconstrained
+```sh
+IS_SANDBOX=1 claude --dangerously-skip-permissions
+```
