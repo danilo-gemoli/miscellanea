@@ -1,0 +1,3 @@
+#!/bin/bash
+
+tp-farm-mgmt kubeconfig token "$HOME/.kube/testplatform"
