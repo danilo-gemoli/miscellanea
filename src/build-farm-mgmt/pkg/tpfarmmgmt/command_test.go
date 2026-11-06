@@ -23,6 +23,10 @@ func TestCommandHelp(t *testing.T) {
 		{[]string{"kubeconfig", "generate", "--help"}, "tp-farm-mgmt kubeconfig generate KUBECONFIGS_OUTPUT_DIR"},
 		{[]string{"kubeconfig", "generate", "-h"}, "tp-farm-mgmt kubeconfig generate KUBECONFIGS_OUTPUT_DIR"},
 		{[]string{"help", "kubeconfig", "generate"}, "tp-farm-mgmt kubeconfig generate KUBECONFIGS_OUTPUT_DIR"},
+		{[]string{"kubeconfig", "--help"}, "token"},
+		{[]string{"kubeconfig", "token", "--help"}, "tp-farm-mgmt kubeconfig token KUBECONFIG_DIR"},
+		{[]string{"kubeconfig", "token", "-h"}, "--from-sa"},
+		{[]string{"help", "kubeconfig", "token"}, "NS/SERVICE_ACCOUNT@CLUSTER_NAME"},
 	} {
 		t.Run(strings.Join(tt.args, " "), func(t *testing.T) {
 			var output bytes.Buffer
@@ -55,6 +59,12 @@ func TestCommandInvalidArguments(t *testing.T) {
 		{"extra argument", []string{"kubeconfig", "generate", "out", "extra"}, "accepts 1 arg(s), received 2"},
 		{"unknown parent flag", []string{"kubeconfig", "--unknown"}, "unknown flag"},
 		{"unknown generate flag", []string{"kubeconfig", "generate", "--unknown"}, "unknown flag"},
+		{"token missing directory", []string{"kubeconfig", "token"}, "accepts 1 arg(s), received 0"},
+		{"token empty directory", []string{"kubeconfig", "token", ""}, "kubeconfig directory must not be empty"},
+		{"token extra argument", []string{"kubeconfig", "token", "dir", "extra"}, "accepts 1 arg(s), received 2"},
+		{"token unknown flag", []string{"kubeconfig", "token", "--unknown"}, "unknown flag"},
+		{"service account mode", []string{"kubeconfig", "token", "--from-sa=ci/builder@build01", "dir"}, "--from-sa is not implemented"},
+		{"empty service account", []string{"kubeconfig", "token", "--from-sa=", "dir"}, "--from-sa is not implemented"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			cmd := NewCommand(zap.NewNop())

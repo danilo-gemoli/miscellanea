@@ -55,6 +55,7 @@ need to exist during generation. Supply them separately before using the configs
 			return kubeconfig.Generate(cmd.InOrStdin(), args[0], logger)
 		},
 	})
+	kubeconfigCommand.AddCommand(newTokenCommand(logger))
 	root.AddCommand(kubeconfigCommand)
 	return root
 }

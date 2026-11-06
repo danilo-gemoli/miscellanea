@@ -18,13 +18,54 @@
 - The output dir is passed as an argument.
 
 ### `token` Verb
+- Requires the `rh-sso` executable on `PATH`. From the repository root, install it with `make -C src/rh-sso install`.
 - Invoked by using the one of the following commands:
     - `tp-farm-mgmt kubeconfig token <KUBECONFIG_DIR>`
     - `tp-farm-mgmt kubeconfig token --from-sa=<NS>/<SERVICE_ACCOUNT>@<CLUSTER_NAME> <KUBECONFIG_DIR>`
 
 When running **without** `--from-sa`:
-- For each kube context found in every kubeconfig in `<KUBECONFIG_DIR>`:
-    - Print the context name on stdout and exit
+- Check if the user is authenticated `RH SSO check authentication status`.
+    - Perform `RH SSO perform authentication` if the user is not authenticated.
+- Collect and deduplicate kube contexts found in every kubeconfig in `<KUBECONFIG_DIR>`.
+- For each kube context, perform this work in parallel, with up to 8 contexts processed concurrently after SSO authentication:
+    - If the context has a valid token, skip to the next.
+    - Perform `Get user token from UI`
+    - Save the resulting token into the `tokenFile` file.
+- Each token request uses an isolated copy of the authenticated cookie session. Cookie updates are merged and written to `COOKIES` with synchronized, atomic writes.
+- Wait for all context jobs to finish and report any failures together. A failure in one context does not stop the others.
 
 When running **with** `--from-sa`:
 - TODO
+
+## Procedures
+Procedures are reusable packages/functions/routines. They should live in their own package.
+
+### RH SSO check authentication status
+- Invokes `rh-sso status --cookies <COOKIES_FILE>` as a subprocess.
+- The `COOKIES` environment variable identifies the cookies file to use, defaulting to `$HOME/.kube/cookies.txt`.
+- Exit `0` means authenticated; exit `1` triggers authentication. Any other exit status or execution error stops the command.
+- See [RH SSO check authentication status](../../../rh-sso/README.md#rh-sso-check-authentication-status) for the procedure.
+
+### RH SSO perform authentication
+- Invokes `rh-sso login --cookies <COOKIES_FILE>` as a subprocess, forwarding stdin, stdout, and stderr so the tool owns the credential prompts.
+- Loads the shared cookie file after the subprocess exits successfully, then forks that session for parallel cluster token requests.
+- See [RH SSO perform authentication](../../../rh-sso/README.md#rh-sso-perform-authentication) for the procedure.
+
+### Get user token from UI
+- Takes the cluster OAuth base URL as input (`<OAUTH_ENDPOINT>`).
+- The `token` verb derives this URL from the context's API server, replacing `api.` with `oauth-openshift.apps.` and removing port `6443`, following the convention in `login.sh`.
+- Uses the same `COOKIES` file containing the authenticated RH SSO session.
+- All HTTP requests follow redirects and read/write cookies using `-b "$COOKIES" -c "$COOKIES"`.
+- Performs the following steps:
+    - GET `<OAUTH_ENDPOINT>/oauth/token/request` and expect HTTP `200`.
+    - Select the RH SSO login link:
+        - Read the `href` from `body main a[title~="RedHat_Internal_SSO"]` in the response page.
+        - If extraction fails, try `body main a[title~="RedHat_Internal"]`, which is used by CoreCI.
+        - Append the extracted `href` to `<OAUTH_ENDPOINT>`, GET that URL and expect HTTP `200`.
+    - Submit the form to display the token:
+        - Read the form `action` and the values of its `code` and `csrf` inputs from the response page.
+        - Append the form action to `<OAUTH_ENDPOINT>`.
+        - POST `code=<CODE>&csrf=<CSRF>` to that URL using `application/x-www-form-urlencoded` and expect HTTP `200`.
+    - Extract the text from the response page's `pre` element with `id="token"`, or the `code` element used by older clusters, as the user token.
+        - If `pre#token` is empty, extract the token literal from its inline `codeSnippet(document.getElementById('token'), [...])` call, which newer clusters use to render the token.
+    - Stop with an error if any response has an unexpected HTTP status code.

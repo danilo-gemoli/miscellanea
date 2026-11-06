@@ -15,6 +15,7 @@ import (
 )
 
 var binary string
+var ssoStubDir string
 
 func TestMain(m *testing.M) {
 	os.Exit(runTests(m))
@@ -31,6 +32,16 @@ func runTests(m *testing.M) int {
 	build := exec.Command("go", "build", "-o", binary, "../cmd/tp-farm-mgmt")
 	if output, err := build.CombinedOutput(); err != nil {
 		fmt.Fprintf(os.Stderr, "build CLI: %v\n%s", err, output)
+		return 1
+	}
+	ssoStubDir = filepath.Join(dir, "sso-bin")
+	if err := os.Mkdir(ssoStubDir, 0700); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	build = exec.Command("go", "build", "-o", filepath.Join(ssoStubDir, "rh-sso"), "./testdata/rh-sso")
+	if output, err := build.CombinedOutput(); err != nil {
+		fmt.Fprintf(os.Stderr, "build rh-sso test executable: %v\n%s", err, output)
 		return 1
 	}
 	return m.Run()
@@ -101,6 +112,7 @@ func TestCLIHelp(t *testing.T) {
 		{"--help"}, {"-h"}, {"help"},
 		{"kubeconfig", "--help"}, {"help", "kubeconfig"},
 		{"kubeconfig", "generate", "--help"}, {"kubeconfig", "generate", "-h"}, {"help", "kubeconfig", "generate"},
+		{"kubeconfig", "token", "--help"}, {"kubeconfig", "token", "-h"}, {"help", "kubeconfig", "token"},
 	} {
 		t.Run(strings.Join(args, " "), func(t *testing.T) {
 			result := runCLI(t, "", args...)
@@ -117,6 +129,13 @@ func TestCLIHelp(t *testing.T) {
 				for _, want := range []string{"tp-farm-mgmt kubeconfig generate KUBECONFIGS_OUTPUT_DIR", "CONTEXT.token", "not created or modified"} {
 					if !strings.Contains(result.stdout, want) {
 						t.Fatalf("generate help does not contain %q: %s", want, result.stdout)
+					}
+				}
+			}
+			if strings.Contains(strings.Join(args, " "), "token") {
+				for _, want := range []string{"tp-farm-mgmt kubeconfig token KUBECONFIG_DIR", "--from-sa", "not implemented yet"} {
+					if !strings.Contains(result.stdout, want) {
+						t.Fatalf("token help does not contain %q: %s", want, result.stdout)
 					}
 				}
 			}
@@ -140,6 +159,12 @@ func TestCLIInvalidArguments(t *testing.T) {
 		{"extra argument", []string{"kubeconfig", "generate", "out", "extra"}, "accepts 1 arg(s), received 2"},
 		{"unknown parent flag", []string{"kubeconfig", "--unknown"}, "unknown flag"},
 		{"unknown generate flag", []string{"kubeconfig", "generate", "--unknown"}, "unknown flag"},
+		{"token missing directory", []string{"kubeconfig", "token"}, "accepts 1 arg(s), received 0"},
+		{"token empty directory", []string{"kubeconfig", "token", ""}, "kubeconfig directory must not be empty"},
+		{"token extra argument", []string{"kubeconfig", "token", "dir", "extra"}, "accepts 1 arg(s), received 2"},
+		{"token unknown flag", []string{"kubeconfig", "token", "--unknown"}, "unknown flag"},
+		{"service account mode", []string{"kubeconfig", "token", "--from-sa=ci/builder@build01", "dir"}, "--from-sa is not implemented"},
+		{"empty service account", []string{"kubeconfig", "token", "--from-sa=", "dir"}, "--from-sa is not implemented"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			result := runCLI(t, "", tt.args...)
