@@ -1,0 +1,42 @@
+#!/bin/bash
+
+capture_oc() {
+    local stderr status
+    {
+        IFS= read -r -d '' stdout
+        IFS= read -r -d '' stderr
+        IFS= read -r -d '' status
+    } < <(
+        {
+            status=0
+            
+            # stderr to the original stdout ref
+            # stdout through the pipe
+            stderr=$(oc "$@" 2>&1 1>&3) || status=$?
+
+            # Print the captured stderr and status to stdout
+            printf '\0%s\0%d\0' "$stderr" "$status"
+        } 3>&1
+    )
+
+    if (( status != 0 )); then
+        printf '%s\n' "$stderr" >&2
+        exit 1
+    fi
+}
+
+capture_oc -n openshift-machine-api get secrets -oname "$@"
+cc_secret=$(printf '%s\n' "$stdout" | grep -F cloud-credentials)
+
+if [[ "$cc_secret" =~ aws ]]; then
+    capture_oc -n openshift-machine-api "$@" extract "$cc_secret" --to=-
+    account_id=$(printf '%s\n' "$stdout" | grep -F 'role_arn' | cut -d':' -f5)
+    printf 'aws-account-id: %s\n' "$account_id"
+elif [[ "$cc_secret" =~ gcp ]]; then
+    capture_oc -n openshift-machine-api "$@" extract "$cc_secret" --to=-
+    project_id=$(printf '%s\n' "$stdout" | jq -r .project_id)
+    printf 'gcp-project-id: %s\n' "$project_id"
+else
+    printf 'Unsupported cloud provider from secret: %s\n' "$cc_secret"
+    exit 1
+fi
