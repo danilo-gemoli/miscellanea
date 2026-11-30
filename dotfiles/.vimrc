@@ -92,19 +92,59 @@ set wildmenu
 """""""""""""
 " Clipboard "
 """""""""""""
-set clipboard^=unnamed,unnamedplus
-let g:clipboard = {
-      \   'name': 'wl-clipboard',
-      \   'copy': {
-      \      '+': 'wl-copy',
-      \      '*': 'wl-copy',
-      \   },
-      \   'paste': {
-      \      '+': 'wl-paste --no-newline',
-      \      '*': 'wl-paste --no-newline',
-      \   },
-      \   'cache_enabled': 0,
+set clipboard^=unnamedplus
+" Wayland clipboard provider for Vim 9.2.
+let s:wl_cache = {}
+
+function! s:WlCopy(reg, type, lines) abort
+    let l:text = join(a:lines, "\n") . (a:type ==# 'V' ? "\n" : '')
+    let l:primary = a:reg ==# '*' ? ' --primary' : ''
+
+    silent call system('wl-copy --type text/plain' . l:primary, l:text)
+    if v:shell_error
+        throw 'wl-copy failed'
+    endif
+
+    " Preserve Vim's selection type, including blockwise selections.
+    let s:wl_cache[a:reg] = [l:text, a:type, copy(a:lines)]
+endfunction
+
+function! s:WlPaste(reg) abort
+    let l:primary = a:reg ==# '*' ? ' --primary' : ''
+
+    silent let l:text = system('wl-paste --no-newline --type text' . l:primary)
+    if v:shell_error
+        throw 'wl-paste failed: clipboard unavailable or contains no text'
+    endif
+
+    let l:cached = get(s:wl_cache, a:reg, [])
+    if !empty(l:cached) && l:cached[0] ==# l:text
+        return l:cached[1:]
+    endif
+
+    " Infer the selection type for text copied outside this Vim.
+    let l:lines = split(l:text, "\n", 1)
+    if l:text =~# "\n$"
+        call remove(l:lines, -1)
+        return ['V', l:lines]
+    endif
+    return ['v', l:lines]
+endfunction
+
+let v:clipproviders['wl-clipboard'] = {
+      \ 'available': {-> !empty($WAYLAND_DISPLAY) && executable('wl-copy') && executable('wl-paste')},
+      \ 'copy': {
+      \     '+': function('s:WlCopy'),
+      \     '*': function('s:WlCopy'),
+      \ },
+      \ 'paste': {
+      \     '+': function('s:WlPaste'),
+      \     '*': function('s:WlPaste'),
+      \ },
       \ }
+
+set clipmethod=wl-clipboard
+set clipboard=unnamedplus
 
 """""""""""
 " Buffers "
