@@ -1,0 +1,187 @@
+# {"level":"warn","ts":1796050812.2297306,"msg":"cluster information incomplete","error":"context \"app.ci\": cloudid must return exactly one of aws-account-id or gcp-project-id"}
+# {"level":"warn","ts":1796050812.2297432,"msg":"cluster information incomplete","error":"context \"build06\": ambiguous AWS CLI profiles for account 277707128098 in \"/home/dgemoli/.aws/config\": openshift-ci-build-farm-build06-277707128098-admin, openshift-ci-build-farm-build06-277707128098-poweruser"}
+# {"level":"warn","ts":1796050812.2297444,"msg":"cluster information incomplete","error":"context \"build12\": no AWS CLI profile for account 588589591851 in \"/home/dgemoli/.aws/config\""}
+# {"level":"warn","ts":1796050812.2297451,"msg":"cluster information incomplete","error":"context \"build13\": cloudid must return exactly one of aws-account-id or gcp-project-id"}
+# {"level":"warn","ts":1796050812.2297459,"msg":"cluster information incomplete","error":"context \"hosted-mgmt2\": no AWS CLI profile for account 689951664354 in \"/home/dgemoli/.aws/config\""}
+# {"level":"warn","ts":1796050812.22975,"msg":"cluster information incomplete","error":"context \"vsphere02\": run cloudid: exit status 1 (stderr: )"}
+clusters:
+  - name: app.ci
+    kube:
+      kubeconfig: /home/dgemoli/.kube/testplatform/test-platform-kubeconfig.yaml
+      context: app.ci
+    bash:
+      function: ""
+  - name: build01
+    kube:
+      kubeconfig: /home/dgemoli/.kube/testplatform/test-platform-kubeconfig.yaml
+      context: build01
+    cloud:
+      aws:
+        account-id: "320297955214"
+        cli:
+          config: /home/dgemoli/.aws/config
+          profile: openshift-ci-infra-320297955214-admin
+    bash:
+      function: ""
+  - name: build02
+    kube:
+      kubeconfig: /home/dgemoli/.kube/testplatform/test-platform-kubeconfig.yaml
+      context: build02
+    cloud:
+      gcp:
+        project-id: openshift-ci-build-farm
+    bash:
+      function: ""
+  - name: build03
+    kube:
+      kubeconfig: /home/dgemoli/.kube/testplatform/test-platform-kubeconfig.yaml
+      context: build03
+    cloud:
+      aws:
+        account-id: "463470956316"
+        cli:
+          config: /home/dgemoli/.aws/config
+          profile: openshift-ci-build-farm-build03-463470956316-admin
+    bash:
+      function: ""
+  - name: build04
+    kube:
+      kubeconfig: /home/dgemoli/.kube/testplatform/test-platform-kubeconfig.yaml
+      context: build04
+    cloud:
+      gcp:
+        project-id: openshift-ci-build-farm
+    bash:
+      function: ""
+  - name: build05
+    kube:
+      kubeconfig: /home/dgemoli/.kube/testplatform/test-platform-kubeconfig.yaml
+      context: build05
+    cloud:
+      aws:
+        account-id: "072097020128"
+        cli:
+          config: /home/dgemoli/.aws/config
+          profile: openshift-ci-build-farm-build05-072097020128-admin
+    bash:
+      function: ""
+  - name: build06
+    kube:
+      kubeconfig: /home/dgemoli/.kube/testplatform/test-platform-kubeconfig.yaml
+      context: build06
+    cloud:
+      aws:
+        account-id: "277707128098"
+    bash:
+      function: ""
+  - name: build07
+    kube:
+      kubeconfig: /home/dgemoli/.kube/testplatform/test-platform-kubeconfig.yaml
+      context: build07
+    cloud:
+      aws:
+        account-id: "891612575819"
+        cli:
+          config: /home/dgemoli/.aws/config
+          profile: openshift-ci-build-farm-build07-891612575819-admin
+    bash:
+      function: ""
+  - name: build08
+    kube:
+      kubeconfig: /home/dgemoli/.kube/testplatform/test-platform-kubeconfig.yaml
+      context: build08
+    cloud:
+      gcp:
+        project-id: openshift-ci-build-farm
+    bash:
+      function: ""
+  - name: build09
+    kube:
+      kubeconfig: /home/dgemoli/.kube/testplatform/test-platform-kubeconfig.yaml
+      context: build09
+    cloud:
+      aws:
+        account-id: "471112726664"
+        cli:
+          config: /home/dgemoli/.aws/config
+          profile: openshift-ci-build-farm-build09-471112726664-admin
+    bash:
+      function: ""
+  - name: build10
+    kube:
+      kubeconfig: /home/dgemoli/.kube/testplatform/test-platform-kubeconfig.yaml
+      context: build10
+    cloud:
+      aws:
+        account-id: "654654161654"
+        cli:
+          config: /home/dgemoli/.aws/config
+          profile: openshift-ci-build-farm-build10-654654161654-admin
+    bash:
+      function: ""
+  - name: build11
+    kube:
+      kubeconfig: /home/dgemoli/.kube/testplatform/test-platform-kubeconfig.yaml
+      context: build11
+    cloud:
+      aws:
+        account-id: "590184121450"
+        cli:
+          config: /home/dgemoli/.aws/config
+          profile: openshift-ci-build-farm-build11-590184121450-admin
+    bash:
+      function: ""
+  - name: build12
+    kube:
+      kubeconfig: /home/dgemoli/.kube/testplatform/test-platform-kubeconfig.yaml
+      context: build12
+    cloud:
+      aws:
+        account-id: "588589591851"
+    bash:
+      function: ""
+  - name: build13
+    kube:
+      kubeconfig: /home/dgemoli/.kube/testplatform/test-platform-kubeconfig.yaml
+      context: build13
+    bash:
+      function: ""
+  - name: core-ci
+    kube:
+      kubeconfig: /home/dgemoli/.kube/testplatform/test-platform-kubeconfig.yaml
+      context: core-ci
+    cloud:
+      aws:
+        account-id: "484907503916"
+        cli:
+          config: /home/dgemoli/.aws/config
+          profile: openshift-ci-build-farm-infra-master-484907503916-admin
+    bash:
+      function: ""
+  - name: hosted-mgmt
+    kube:
+      kubeconfig: /home/dgemoli/.kube/testplatform/test-platform-kubeconfig.yaml
+      context: hosted-mgmt
+    cloud:
+      aws:
+        account-id: "851725186369"
+        cli:
+          config: /home/dgemoli/.aws/config
+          profile: openshift-ci-hosted-mgmt-851725186369-admin
+    bash:
+      function: ""
+  - name: hosted-mgmt2
+    kube:
+      kubeconfig: /home/dgemoli/.kube/testplatform/test-platform-kubeconfig.yaml
+      context: hosted-mgmt2
+    cloud:
+      aws:
+        account-id: "689951664354"
+    bash:
+      function: ""
+  - name: vsphere02
+    kube:
+      kubeconfig: /home/dgemoli/.kube/testplatform/test-platform-kubeconfig.yaml
+      context: vsphere02
+    bash:
+      function: ""

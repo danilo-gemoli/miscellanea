@@ -3,6 +3,8 @@ package tpfarmmgmt
 import (
 	"bytes"
 	"io"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -27,6 +29,11 @@ func TestCommandHelp(t *testing.T) {
 		{[]string{"kubeconfig", "token", "--help"}, "tp-farm-mgmt kubeconfig token KUBECONFIG_DIR"},
 		{[]string{"kubeconfig", "token", "-h"}, "--from-sa"},
 		{[]string{"help", "kubeconfig", "token"}, "NS/SERVICE_ACCOUNT@CLUSTER_NAME"},
+		{[]string{"--help"}, "info"},
+		{[]string{"info", "--help"}, "tp-farm-mgmt info [--kubeconfig KUBECONFIG] [--output FILE]"},
+		{[]string{"info", "-h"}, "--output"},
+		{[]string{"help", "info"}, "cloudid"},
+		{[]string{"info", "--help"}, "$HOME/.kube/testplatform/test-platform-kubeconfig.yaml"},
 	} {
 		t.Run(strings.Join(tt.args, " "), func(t *testing.T) {
 			var output bytes.Buffer
@@ -65,6 +72,10 @@ func TestCommandInvalidArguments(t *testing.T) {
 		{"token unknown flag", []string{"kubeconfig", "token", "--unknown"}, "unknown flag"},
 		{"service account mode", []string{"kubeconfig", "token", "--from-sa=ci/builder@build01", "dir"}, "--from-sa is not implemented"},
 		{"empty service account", []string{"kubeconfig", "token", "--from-sa=", "dir"}, "--from-sa is not implemented"},
+		{"info empty kubeconfig", []string{"info", "--kubeconfig="}, "kubeconfig path must not be empty"},
+		{"info whitespace kubeconfig", []string{"info", "--kubeconfig= "}, "kubeconfig path must not be empty"},
+		{"info extra argument", []string{"info", "--kubeconfig=config", "extra"}, "unknown command"},
+		{"info unknown flag", []string{"info", "--unknown"}, "unknown flag"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			cmd := NewCommand(zap.NewNop())
@@ -74,6 +85,36 @@ func TestCommandInvalidArguments(t *testing.T) {
 			err := cmd.Execute()
 			if err == nil || !strings.Contains(err.Error(), tt.want) {
 				t.Fatalf("expected error containing %q, got %v", tt.want, err)
+			}
+		})
+	}
+}
+
+func TestInfoWithoutHome(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	if err := os.WriteFile(path, []byte("apiVersion: v1\nkind: Config\ncontexts: []\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("HOME", "")
+	for _, tt := range []struct {
+		name, wantError string
+		args            []string
+	}{
+		{name: "default needs home", args: []string{"info"}, wantError: "resolve default kubeconfig"},
+		{name: "explicit path needs no home", args: []string{"info", "--kubeconfig", path}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			cmd := NewCommand(zap.NewNop())
+			cmd.SetArgs(tt.args)
+			cmd.SetOut(io.Discard)
+			cmd.SetErr(io.Discard)
+			err := cmd.Execute()
+			if tt.wantError == "" {
+				if err != nil {
+					t.Fatal(err)
+				}
+			} else if err == nil || !strings.Contains(err.Error(), tt.wantError) {
+				t.Fatalf("expected error containing %q, got %v", tt.wantError, err)
 			}
 		})
 	}

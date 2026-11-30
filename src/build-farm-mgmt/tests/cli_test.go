@@ -16,6 +16,7 @@ import (
 
 var binary string
 var ssoStubDir string
+var cloudIDStub string
 
 func TestMain(m *testing.M) {
 	os.Exit(runTests(m))
@@ -42,6 +43,12 @@ func runTests(m *testing.M) int {
 	build = exec.Command("go", "build", "-o", filepath.Join(ssoStubDir, "rh-sso"), "./testdata/rh-sso")
 	if output, err := build.CombinedOutput(); err != nil {
 		fmt.Fprintf(os.Stderr, "build rh-sso test executable: %v\n%s", err, output)
+		return 1
+	}
+	cloudIDStub = filepath.Join(dir, "cloudid-cli")
+	build = exec.Command("go", "build", "-o", cloudIDStub, "./testdata/cloudid")
+	if output, err := build.CombinedOutput(); err != nil {
+		fmt.Fprintf(os.Stderr, "build cloudid test executable: %v\n%s", err, output)
 		return 1
 	}
 	return m.Run()
@@ -113,6 +120,7 @@ func TestCLIHelp(t *testing.T) {
 		{"kubeconfig", "--help"}, {"help", "kubeconfig"},
 		{"kubeconfig", "generate", "--help"}, {"kubeconfig", "generate", "-h"}, {"help", "kubeconfig", "generate"},
 		{"kubeconfig", "token", "--help"}, {"kubeconfig", "token", "-h"}, {"help", "kubeconfig", "token"},
+		{"info", "--help"}, {"info", "-h"}, {"help", "info"},
 	} {
 		t.Run(strings.Join(args, " "), func(t *testing.T) {
 			result := runCLI(t, "", args...)
@@ -136,6 +144,13 @@ func TestCLIHelp(t *testing.T) {
 				for _, want := range []string{"tp-farm-mgmt kubeconfig token KUBECONFIG_DIR", "--from-sa", "not implemented yet"} {
 					if !strings.Contains(result.stdout, want) {
 						t.Fatalf("token help does not contain %q: %s", want, result.stdout)
+					}
+				}
+			}
+			if strings.Contains(strings.Join(args, " "), "info") {
+				for _, want := range []string{"info [--kubeconfig KUBECONFIG]", "$HOME/.kube/testplatform/test-platform-kubeconfig.yaml"} {
+					if !strings.Contains(result.stdout, want) {
+						t.Fatalf("info help does not contain %q: %s", want, result.stdout)
 					}
 				}
 			}
@@ -165,6 +180,10 @@ func TestCLIInvalidArguments(t *testing.T) {
 		{"token unknown flag", []string{"kubeconfig", "token", "--unknown"}, "unknown flag"},
 		{"service account mode", []string{"kubeconfig", "token", "--from-sa=ci/builder@build01", "dir"}, "--from-sa is not implemented"},
 		{"empty service account", []string{"kubeconfig", "token", "--from-sa=", "dir"}, "--from-sa is not implemented"},
+		{"info empty kubeconfig", []string{"info", "--kubeconfig="}, "kubeconfig path must not be empty"},
+		{"info whitespace kubeconfig", []string{"info", "--kubeconfig= "}, "kubeconfig path must not be empty"},
+		{"info extra argument", []string{"info", "--kubeconfig=config", "extra"}, "unknown command"},
+		{"info unknown flag", []string{"info", "--unknown"}, "unknown flag"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			result := runCLI(t, "", tt.args...)

@@ -37,6 +37,46 @@ When running **without** `--from-sa`:
 When running **with** `--from-sa`:
 - TODO
 
+## `info` verb
+Args:
+- `--output`: Write the output to this file. Use `stdout` if it is not passed.
+- `--kubeconfig`: Use this kubeconfig. Default to `$HOME/.kube/testplatform/test-platform-kubeconfig.yaml`
+
+Write cluster infomation in the following format:
+```yaml
+clusters:
+- name: build01
+  kube:
+    kubeconfig: /home/dgemoli/.kube/testplatform/test-platform-kubeconfig.yaml
+    context: build01
+  cloud: # `aws` and `gcp` (and possible other providers) are mutually exclusive
+    aws:
+      account-id: 320297955214
+      cli:
+        config: /home/dgemoli/.aws/config
+        profile: openshift-ci-infra-320297955214-admin
+    gcp:
+      project-id: openshift-ci-build-farm
+  bash:
+    oc-func: b01
+    aws-func: aws-b01
+    gcloud-func: gcloud-b01
+```
+
+- For each context in the kubeconfig passed as an argument, perform the following work in parallel:
+    - Use the `cloudid` plugin for `oc`/`kubectl` to determine the account id of the cloud provider that hosts the cluster
+        - If the provider is `aws`
+            - Scan the CLI config file to determine the profile
+            - If the account ID matches more than a single profile, pick the most powerful one (ex.: admin)
+        - If the provider is `gcp`
+            - Do nothing, just "remember" the project-id
+    - Populate the `kube` stanza
+        - `kubeconfig` is the same file passed as `--kubeconfig` argument, or the resolved default path when omitted
+    - In case of any error, log and continue to the next context. Do not fail.
+- Write all the cluster entries to the cluster information file
+- Update the cluster info file, do not replace it. Leave untouched the stanza for which we don't have information
+
+
 ## Procedures
 Procedures are reusable packages/functions/routines. They should live in their own package.
 
