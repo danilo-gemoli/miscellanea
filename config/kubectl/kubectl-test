@@ -1,0 +1,14 @@
+#!/bin/bash
+
+cc_secret=$(oc -n openshift-machine-api get secrets -oname $@ | grep -F cloud-credentials)
+
+if [[ "$cc_secret" =~ aws ]]; then
+    account_id=$(oc -n openshift-machine-api $@ extract "$cc_secret" --to=- | grep -F 'role_arn' | cut -d':' -f5)
+    printf 'aws-account-id: %s\n' "$account_id"
+elif [[ "$cc_secret" =~ gcp ]]; then
+    project_id=$(oc -n openshift-machine-api $@ extract "$cc_secret" --to=- | jq -r .project_id)
+    printf 'gcp-project-id: %s\n' "$project_id"
+else
+    printf 'Unsupported cloud provider from secret: %s\n' "$cc_secret"
+    exit 1
+fi
