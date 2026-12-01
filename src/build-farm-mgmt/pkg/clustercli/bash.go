@@ -62,14 +62,25 @@ func GenerateBash(metaPath, output string, logger *zap.Logger) error {
 			aws := cluster.Cloud.AWS
 			if aws == nil || aws.CLI.Profile == "" {
 				logger.Warn("skipping aws function: missing AWS CLI profile", zap.String("cluster", cluster.Name), zap.String("function", name))
-				continue
+			} else {
+				invocation := "command aws --profile " + quote(aws.CLI.Profile) + " \"$@\""
+				if aws.CLI.Config != "" {
+					invocation = "AWS_CONFIG_FILE=" + quote(aws.CLI.Config) + " " + invocation
+				}
+				if err := add(cluster.Name, name, invocation); err != nil {
+					return err
+				}
 			}
-			invocation := "command aws --profile " + quote(aws.CLI.Profile) + " \"$@\""
-			if aws.CLI.Config != "" {
-				invocation = "AWS_CONFIG_FILE=" + quote(aws.CLI.Config) + " " + invocation
-			}
-			if err := add(cluster.Name, name, invocation); err != nil {
-				return err
+		}
+		if name := cluster.Bash.GCloudFunc; name != "" {
+			gcp := cluster.Cloud.GCP
+			if gcp == nil || gcp.ProjectID == "" {
+				logger.Warn("skipping gcloud function: missing GCP project ID", zap.String("cluster", cluster.Name), zap.String("function", name))
+			} else {
+				invocation := "CLOUDSDK_CORE_ACCOUNT='dgemoli@redhat.com' CLOUDSDK_CORE_PROJECT=" + quote(gcp.ProjectID) + ` command gcloud "$@"`
+				if err := add(cluster.Name, name, invocation); err != nil {
+					return err
+				}
 			}
 		}
 	}

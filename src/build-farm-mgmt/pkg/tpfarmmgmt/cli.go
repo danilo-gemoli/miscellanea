@@ -26,17 +26,19 @@ func newCLICommand(logger *zap.Logger) *cobra.Command {
 	generate := &cobra.Command{
 		Use:   "generate --clusters-meta FILE [--output FILE] [--variant bash]",
 		Short: "Generate exported Bash functions from cluster metadata",
-		Long: `Read the YAML written by info. For each configured bash.oc-func or
-bash.aws-func, generate an exported function that forwards its arguments to oc
-or aws using the cluster's kubeconfig and context or AWS CLI profile. Source the
-generated file to load the functions. The AWS wrapper also sets AWS_CONFIG_FILE
-when the metadata specifies a CLI config file.
+		Long: `Read the YAML written by info. For each configured bash.oc-func,
+bash.aws-func, or bash.gcloud-func, generate an exported function that forwards
+its arguments to the corresponding command. Source the generated file to load
+the functions.
 
 The oc wrapper appends --kubeconfig and --context after all forwarded arguments.
-The aws wrapper supplies --profile before the forwarded arguments.
+The aws wrapper supplies --profile before the forwarded arguments and sets
+AWS_CONFIG_FILE when the metadata specifies a CLI config file.
+The gcloud wrapper sets CLOUDSDK_CORE_ACCOUNT to dgemoli@redhat.com and
+CLOUDSDK_CORE_PROJECT to the cluster's cloud.gcp.project-id for that invocation.
 
 Only the bash variant is supported. Empty function names are skipped; missing
-kubeconfig/context or AWS profile metadata skips that wrapper with a warning.
+kubeconfig/context, AWS profile, or GCP project ID skips that wrapper with a warning.
 Function names must be unique and cannot be Bash keywords, command, or export.
 The output is replaced atomically after validating all functions.
 

@@ -90,6 +90,9 @@ Args:
         - `--kubeconfig` and `--context` are the last arguments passed
     - Create and export a function for `bash.aws-func` that wraps the `aws` command
         - The function provides `--profile` and forward the remaining arguments
+    - Create and export a function for `bash.gcloud-func` that wraps the `gcloud` command
+        - The function invoke `gcloud` with `CLOUDSDK_CORE_ACCOUNT='dgemoli@redhat.com'`,
+            `CLOUDSDK_CORE_PROJECT='<project-id>'` and forward the remaining arguments
 - Write everything to `--output`
 
 ## Procedures
