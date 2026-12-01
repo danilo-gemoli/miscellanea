@@ -121,6 +121,8 @@ func TestCLIHelp(t *testing.T) {
 		{"kubeconfig", "generate", "--help"}, {"kubeconfig", "generate", "-h"}, {"help", "kubeconfig", "generate"},
 		{"kubeconfig", "token", "--help"}, {"kubeconfig", "token", "-h"}, {"help", "kubeconfig", "token"},
 		{"info", "--help"}, {"info", "-h"}, {"help", "info"},
+		{"cli", "--help"}, {"cli", "-h"}, {"help", "cli"},
+		{"cli", "generate", "--help"}, {"cli", "generate", "-h"}, {"help", "cli", "generate"},
 	} {
 		t.Run(strings.Join(args, " "), func(t *testing.T) {
 			result := runCLI(t, "", args...)
@@ -133,10 +135,17 @@ func TestCLIHelp(t *testing.T) {
 			if strings.Contains(result.stdout, `"level":`) {
 				t.Fatalf("help should not log generation events: %s", result.stdout)
 			}
-			if strings.Contains(strings.Join(args, " "), "generate") {
+			if strings.Contains(strings.Join(args, " "), "kubeconfig generate") {
 				for _, want := range []string{"tp-farm-mgmt kubeconfig generate KUBECONFIGS_OUTPUT_DIR", "CONTEXT.token", "not created or modified"} {
 					if !strings.Contains(result.stdout, want) {
 						t.Fatalf("generate help does not contain %q: %s", want, result.stdout)
+					}
+				}
+			}
+			if strings.Contains(strings.Join(args, " "), "cli generate") {
+				for _, want := range []string{"--clusters-meta", "--output", "--variant", "600-tp-clusters.generated.sh", "Source the"} {
+					if !strings.Contains(result.stdout, want) {
+						t.Fatalf("cli generate help does not contain %q: %s", want, result.stdout)
 					}
 				}
 			}
@@ -184,6 +193,15 @@ func TestCLIInvalidArguments(t *testing.T) {
 		{"info whitespace kubeconfig", []string{"info", "--kubeconfig= "}, "kubeconfig path must not be empty"},
 		{"info extra argument", []string{"info", "--kubeconfig=config", "extra"}, "unknown command"},
 		{"info unknown flag", []string{"info", "--unknown"}, "unknown flag"},
+		{"cli missing subcommand", []string{"cli"}, "expected a cli subcommand"},
+		{"cli missing metadata", []string{"cli", "generate"}, `required flag(s) "clusters-meta" not set`},
+		{"cli empty metadata", []string{"cli", "generate", "--clusters-meta="}, "--clusters-meta must name a file"},
+		{"cli whitespace metadata", []string{"cli", "generate", "--clusters-meta= "}, "--clusters-meta must name a file"},
+		{"cli empty output", []string{"cli", "generate", "--clusters-meta=meta", "--output="}, "--output must name a file"},
+		{"cli whitespace output", []string{"cli", "generate", "--clusters-meta=meta", "--output= "}, "--output must name a file"},
+		{"cli unsupported variant", []string{"cli", "generate", "--clusters-meta=meta", "--variant=zsh"}, "unsupported --variant"},
+		{"cli positional argument", []string{"cli", "generate", "extra"}, "unknown command"},
+		{"cli unknown flag", []string{"cli", "generate", "--unknown"}, "unknown flag"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			result := runCLI(t, "", tt.args...)

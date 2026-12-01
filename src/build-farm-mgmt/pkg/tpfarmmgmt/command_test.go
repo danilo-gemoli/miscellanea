@@ -34,6 +34,8 @@ func TestCommandHelp(t *testing.T) {
 		{[]string{"info", "-h"}, "--output"},
 		{[]string{"help", "info"}, "cloudid"},
 		{[]string{"info", "--help"}, "$HOME/.kube/testplatform/test-platform-kubeconfig.yaml"},
+		{[]string{"cli", "--help"}, "generate"},
+		{[]string{"help", "cli", "generate"}, "tp-farm-mgmt cli generate --clusters-meta FILE"},
 	} {
 		t.Run(strings.Join(tt.args, " "), func(t *testing.T) {
 			var output bytes.Buffer
@@ -76,6 +78,12 @@ func TestCommandInvalidArguments(t *testing.T) {
 		{"info whitespace kubeconfig", []string{"info", "--kubeconfig= "}, "kubeconfig path must not be empty"},
 		{"info extra argument", []string{"info", "--kubeconfig=config", "extra"}, "unknown command"},
 		{"info unknown flag", []string{"info", "--unknown"}, "unknown flag"},
+		{"cli missing subcommand", []string{"cli"}, "expected a cli subcommand"},
+		{"cli generate missing metadata", []string{"cli", "generate"}, `required flag(s) "clusters-meta" not set`},
+		{"cli generate empty metadata", []string{"cli", "generate", "--clusters-meta="}, "--clusters-meta must name a file"},
+		{"cli generate empty output", []string{"cli", "generate", "--clusters-meta=meta", "--output="}, "--output must name a file"},
+		{"cli generate unsupported variant", []string{"cli", "generate", "--clusters-meta=meta", "--variant=zsh"}, "unsupported --variant"},
+		{"cli generate positional arg", []string{"cli", "generate", "extra"}, "unknown command"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			cmd := NewCommand(zap.NewNop())
@@ -115,6 +123,40 @@ func TestInfoWithoutHome(t *testing.T) {
 				}
 			} else if err == nil || !strings.Contains(err.Error(), tt.wantError) {
 				t.Fatalf("expected error containing %q, got %v", tt.wantError, err)
+			}
+		})
+	}
+}
+
+func TestCLIGenerateWithoutSourceDirectory(t *testing.T) {
+	dir := t.TempDir()
+	meta := filepath.Join(dir, "clusters.yaml")
+	if err := os.WriteFile(meta, []byte("clusters: []\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("src", "")
+	for _, tt := range []struct {
+		name, wantError string
+		args            []string
+	}{
+		{name: "default needs src", wantError: "set src or pass --output"},
+		{name: "explicit output needs no src", args: []string{"--output", filepath.Join(dir, "nested", "clusters.sh")}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			cmd := NewCommand(zap.NewNop())
+			cmd.SetArgs(append([]string{"cli", "generate", "--clusters-meta", meta}, tt.args...))
+			cmd.SetOut(io.Discard)
+			cmd.SetErr(io.Discard)
+			err := cmd.Execute()
+			if tt.wantError == "" {
+				if err != nil {
+					t.Fatal(err)
+				}
+				if _, err := os.Stat(filepath.Join(dir, "nested", "clusters.sh")); err != nil {
+					t.Fatalf("missing generated output: %v", err)
+				}
+			} else if err == nil || !strings.Contains(err.Error(), tt.wantError) {
+				t.Fatalf("expected %q, got %v", tt.wantError, err)
 			}
 		})
 	}

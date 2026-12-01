@@ -15,17 +15,41 @@ import (
 // Keep the YAML tree, rather than decoding into Info, so user-defined fields,
 // comments, and scalar values survive updates without lossy type conversions.
 func readDocument(path string) (*yaml.Node, error) {
-	document := &yaml.Node{Kind: yaml.DocumentNode, Content: []*yaml.Node{{Kind: yaml.MappingNode, Tag: "!!map"}}}
-	if path == "" {
-		return document, nil
+	if path != "" {
+		document, err := loadDocument(path)
+		if !errors.Is(err, os.ErrNotExist) {
+			return document, err
+		}
 	}
+	return emptyDocument(), nil
+}
+
+func emptyDocument() *yaml.Node {
+	return &yaml.Node{Kind: yaml.DocumentNode, Content: []*yaml.Node{{Kind: yaml.MappingNode, Tag: "!!map"}}}
+}
+
+// Load reads the metadata written by info, ignoring user-defined fields.
+func Load(path string) (*Info, error) {
+	doc, err := loadDocument(path)
+	if err != nil {
+		return nil, err
+	}
+	var info Info
+	if err := doc.Decode(&info); err != nil {
+		return nil, fmt.Errorf("decode cluster information %q: %w", path, err)
+	}
+	if info.Clusters == nil {
+		return nil, fmt.Errorf("cluster information %q must contain a clusters sequence", path)
+	}
+	return &info, nil
+}
+
+func loadDocument(path string) (*yaml.Node, error) {
 	data, err := os.ReadFile(path)
-	if errors.Is(err, os.ErrNotExist) {
-		return document, nil
-	}
 	if err != nil {
 		return nil, fmt.Errorf("read cluster information %q: %w", path, err)
 	}
+	document := emptyDocument()
 	decoder := yaml.NewDecoder(bytes.NewReader(data))
 	if err := decoder.Decode(document); err != nil && !errors.Is(err, io.EOF) {
 		return nil, fmt.Errorf("parse cluster information %q: %w", path, err)

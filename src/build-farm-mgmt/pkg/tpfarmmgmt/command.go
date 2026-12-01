@@ -56,6 +56,6 @@ need to exist during generation. Supply them separately before using the configs
 		},
 	})
 	kubeconfigCommand.AddCommand(newTokenCommand(logger))
-	root.AddCommand(kubeconfigCommand, newInfoCommand(logger))
+	root.AddCommand(kubeconfigCommand, newInfoCommand(logger), newCLICommand(logger))
 	return root
 }
