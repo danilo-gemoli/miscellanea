@@ -1,0 +1,10 @@
+#!/bin/bash
+
+tp-farm-mgmt info --output="$repo_danilogemoli_miscellanea/testplatform/clusters/clusters.yaml"
+
+cli_definitions_out="$repo_danilogemoli_miscellanea/config/bash/.bashrc.d/600-tp-clusters.generated.sh"
+tp-farm-mgmt cli generate \
+    --clusters-meta="$repo_danilogemoli_miscellanea/testplatform/clusters/clusters.yaml" \
+    --output="$cli_definitions_out"
+
+source "$cli_definitions_out"

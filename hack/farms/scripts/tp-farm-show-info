@@ -1,0 +1,3 @@
+#!/bin/bash
+
+cat "$repo_danilogemoli_miscellanea/testplatform/clusters/clusters.yaml"

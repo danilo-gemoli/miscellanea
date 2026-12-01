@@ -1,0 +1,4 @@
+#!/bin/bash
+
+aws-mgmt auth login
+aws-mgmt auth config
