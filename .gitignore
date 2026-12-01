@@ -1,3 +1,4 @@
 .vscode/
 src/prettyprint/gopp
 config/bash/.bashrc.d/*.generated.*
+testplatform/clusters/clusters.yaml
