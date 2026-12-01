@@ -32,7 +32,7 @@ func NewCommand(logger *zap.Logger) *cobra.Command {
 	root.AddCommand(&cobra.Command{
 		Use:   "status",
 		Short: "Check whether the saved RH SSO session is authenticated",
-		Long: `Follow redirects from https://auth.redhat.com and check for a login form.
+		Long: `Follow redirects from https://rover.redhat.com/apps and check for a login form.
 Exit 0 if authenticated, 1 if not authenticated, and 2 if the check fails.
 The check does not prompt for credentials. Status is logged to stdout.`,
 		Args: cobra.NoArgs,

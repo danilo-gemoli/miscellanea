@@ -15,7 +15,7 @@ import (
 	"github.com/danilo-gemoli/miscellanea/src/rh-sso/pkg/websession"
 )
 
-const ssoURL = "https://auth.redhat.com"
+const ssoURL = "https://rover.redhat.com/apps"
 
 // Client authenticates a cookie session that other web clients can reuse.
 // Complete authentication before forking Session for concurrent operations.
@@ -81,12 +81,16 @@ func (c *Client) Authenticate(ctx context.Context, prompt Prompt) error {
 	if err != nil {
 		return fmt.Errorf("start RH SSO login: %w", err)
 	}
-	form := websession.Element(p.Node, "form", "", "")
+	continueInput := websession.Element(p.Node, "input", "name", "continue")
+	form := continueInput
+	for form != nil && (form.Type != html.ElementNode || form.Data != "form") {
+		form = form.Parent
+	}
 	action, err := p.Resolve(websession.Attribute(form, "action"))
 	if err != nil {
 		return fmt.Errorf("read CONTINUE form: %w", err)
 	}
-	values := url.Values{"continue": {websession.Attribute(websession.Element(form, "input", "", ""), "value")}}
+	values := url.Values{"continue": {websession.Attribute(continueInput, "value")}}
 	p, err = c.Request(ctx, http.MethodPost, action, values, "application/x-www-form-urlencoded", http.StatusOK)
 	if err != nil {
 		return fmt.Errorf("submit CONTINUE form: %w", err)
@@ -108,12 +112,19 @@ func (c *Client) Authenticate(ctx context.Context, prompt Prompt) error {
 		if err != nil || mediaType != "application/x-www-form-urlencoded" {
 			return errors.New("unsupported login form encoding")
 		}
+		submit := websession.Element(form, "input", "name", "submit")
+		if submit == nil {
+			submit = websession.Element(form, "input", "id", "submit")
+		}
+		if submit == nil {
+			return errors.New("read login form: missing submit input")
+		}
 		username, password, err := prompt()
 		if err != nil {
 			return fmt.Errorf("read RH SSO credentials: %w", err)
 		}
 		values = url.Values{"username": {username}, "password": {password},
-			"submit": {websession.Attribute(websession.Element(p.Node, "input", "id", "submit"), "value")}}
+			"submit": {websession.Attribute(submit, "value")}}
 		p, err = c.Request(ctx, http.MethodPost, action, values, contentType, http.StatusOK)
 		if err != nil {
 			return fmt.Errorf("submit RH SSO credentials: %w", err)

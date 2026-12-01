@@ -44,6 +44,7 @@ func TestCLIHelpAndErrors(t *testing.T) {
 	}{
 		{[]string{"--help"}, 0, "status"},
 		{[]string{"status", "--help"}, 0, "Exit 0 if authenticated"},
+		{[]string{"status", "--help"}, 0, "https://rover.redhat.com/apps"},
 		{[]string{"login", "--help"}, 0, "PIN + TOKEN"},
 		{[]string{"help", "login"}, 0, "--cookies"},
 		{nil, 2, "expected a command"},
