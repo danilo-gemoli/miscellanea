@@ -30,11 +30,29 @@ cc_secret=$(printf '%s\n' "$stdout" | grep -F cloud-credentials)
 
 if [[ "$cc_secret" =~ aws ]]; then
     capture_oc -n openshift-machine-api "$@" extract "$cc_secret" --to=-
-    account_id=$(printf '%s\n' "$stdout" | grep -F 'role_arn' | cut -d':' -f5)
+    
+    if [[ "$stdout" =~ role_arn ]]; then
+        account_id=$(printf '%s\n' "$stdout" | grep -F 'role_arn' | cut -d':' -f5)
+    else
+        account_id=$(AWS_ACCESS_KEY_ID="$(sed -n 's/^[[:space:]]*aws_access_key_id[[:space:]]*=[[:space:]]*//p' <<< "$stdout")" \
+        AWS_SECRET_ACCESS_KEY="$(sed -n 's/^[[:space:]]*aws_secret_access_key[[:space:]]*=[[:space:]]*//p' <<< "$stdout")" \
+        aws sts get-caller-identity --query Account --output text)
+    fi
+
     printf 'aws-account-id: %s\n' "$account_id"
 elif [[ "$cc_secret" =~ gcp ]]; then
     capture_oc -n openshift-machine-api "$@" extract "$cc_secret" --to=-
-    project_id=$(printf '%s\n' "$stdout" | jq -r .project_id)
+
+    if [[ $(jq -r 'has("project_id")' <<<"$stdout") =~ true ]]; then
+        project_id=$(printf '%s\n' "$stdout" | jq -r .project_id)
+    elif [[ $(jq -r 'has("audience")' <<<"$stdout") =~ true ]]; then
+        project_num=$(jq -r .audience <<<"$stdout" | sed -r 's/.+projects\/([0-9]+)\/.+/\1/')
+        project_id=$(CLOUDSDK_CORE_ACCOUNT='dgemoli@redhat.com' gcloud projects describe "$project_num" --format='value(projectId)')
+    else
+        printf 'Unable to determine the GCP project-id\n'
+        exit 1
+    fi
+
     printf 'gcp-project-id: %s\n' "$project_id"
 else
     printf 'Unsupported cloud provider from secret: %s\n' "$cc_secret"
