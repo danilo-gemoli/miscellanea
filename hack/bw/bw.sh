@@ -34,7 +34,7 @@ function bw-tui (
     } | vim -Nn -u NONE -i NONE -M \
         -S "$repo_danilogemoli_miscellanea/config/vim/bw-search.vim" \
         -S "$repo_danilogemoli_miscellanea/config/vim/bw-clipboard.vim" \
-        -c 'set nobackup nowritebackup noundofile' \
+        -c 'set number nobackup nowritebackup noundofile' \
         -c 'noremap q :q!<CR>' \
         -c 'noremap s :XSearch<CR>' -
 )
@@ -111,7 +111,7 @@ function bw-work-tui (
 
     local items
     items=$(BW_SESSION="$s" bw-work list items) || return
-    items=$(printf '%s\n' "$items" | yq -P) || return
+    items=$(printf '%s\n' "$items" | yq -P '[.[] | select(has("notes")) | .notes style = "literal"]') || return
 
     local vim_banner='COMMANDS\nq: Quit\ns: Search\n\nWHEN THE CURSOR IS ON THE ITEM ID\n<leader>A: Download attachments\n<leader>T: Generate a totp and copy it into the clipboard\n\n!!! EXIT VIM CLEANLY TO LOCK AGAIN !!!\n'
 
@@ -119,10 +119,10 @@ function bw-work-tui (
     | BITWARDENCLI_APPDATA_DIR="$HOME/.config/Bitwarden CLI-work" BW_SESSION="$s" vim -Nn -u NONE -i NONE -M \
         -S "$repo_danilogemoli_miscellanea/config/vim/bw-search.vim" \
         -S "$repo_danilogemoli_miscellanea/config/vim/bw-clipboard.vim" \
-        -c 'let mapleader = "-"' \
+        -c 'let mapleader = "-" | syntax enable | setfiletype yaml' \
         -c 'nnoremap <leader>A "zyiW:execute "!bw-session-download attachments " . shellescape(@z, 1)<CR>' \
         -c 'nnoremap <leader>T "zyiW:execute "!bw-session-download totp " . shellescape(@z, 1)<CR>' \
-        -c 'set nobackup nowritebackup noundofile' \
+        -c 'set number nobackup nowritebackup noundofile' \
         -c 'noremap q :q!<CR>' \
         -c 'noremap s :XSearch<CR>' \
         -
