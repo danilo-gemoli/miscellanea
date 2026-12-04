@@ -92,43 +92,46 @@ set wildmenu
 """""""""""""
 " Clipboard "
 """""""""""""
-set clipboard^=unnamedplus
 " Wayland clipboard provider for Vim 9.2.
 let s:wl_cache = {}
 
 function! s:WlCopy(reg, type, lines) abort
-    let l:text = join(a:lines, "\n") . (a:type ==# 'V' ? "\n" : '')
+    " List input encodes embedded NLs as NUL bytes and inserts LF between lines.
+    let l:wire = a:lines + (a:type ==# 'V' ? [''] : [])
     let l:primary = a:reg ==# '*' ? ' --primary' : ''
 
-    silent call system('wl-copy --type text/plain' . l:primary, l:text)
+    silent call system('wl-copy --type text/plain' . l:primary, l:wire)
     if v:shell_error
+        let s:wl_cache[a:reg] = []
         throw 'wl-copy failed'
     endif
 
     " Preserve Vim's selection type, including blockwise selections.
-    let s:wl_cache[a:reg] = [l:text, a:type, copy(a:lines)]
+    let s:wl_cache[a:reg] = [l:wire, a:type]
 endfunction
 
 function! s:WlPaste(reg) abort
     let l:primary = a:reg ==# '*' ? ' --primary' : ''
 
-    silent let l:text = system('wl-paste --no-newline --type text' . l:primary)
+    " systemlist() drops one final LF. Supply that LF ourselves so an actual
+    " trailing LF survives as an empty list item, distinct from an embedded NUL.
+    silent let l:wire = systemlist('wl-paste --no-newline --type text' . l:primary . " 2>/dev/null && printf '\\n'")
     if v:shell_error
-        throw 'wl-paste failed: clipboard unavailable or contains no text'
+        let s:wl_cache[a:reg] = []
+        return ['v', []]
     endif
 
     let l:cached = get(s:wl_cache, a:reg, [])
-    if !empty(l:cached) && l:cached[0] ==# l:text
-        return l:cached[1:]
+    if !empty(l:cached) && l:cached[0] ==# l:wire
+        let l:type = l:cached[1]
+    else
+        let s:wl_cache[a:reg] = []
+        let l:type = len(l:wire) > 1 && l:wire[-1] ==# '' ? 'V' : 'v'
     endif
-
-    " Infer the selection type for text copied outside this Vim.
-    let l:lines = split(l:text, "\n", 1)
-    if l:text =~# "\n$"
-        call remove(l:lines, -1)
-        return ['V', l:lines]
+    if l:type ==# 'V'
+        call remove(l:wire, -1)
     endif
-    return ['v', l:lines]
+    return [l:type, l:wire]
 endfunction
 
 let v:clipproviders['wl-clipboard'] = {
@@ -143,7 +146,7 @@ let v:clipproviders['wl-clipboard'] = {
       \ },
       \ }
 
-set clipmethod=wl-clipboard
+set clipmethod^=wl-clipboard
 set clipboard=unnamedplus
 
 """""""""""
